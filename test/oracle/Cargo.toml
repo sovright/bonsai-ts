@@ -1,0 +1,13 @@
+# Test-only Rust oracle: the pinned reference behind a line-based hex protocol on stdin.
+# Requires a checkout of valargroup/bonsai at b6ae0471b02d5ffef92ccbec01105f514ecc264c
+# at ../../../bonsai-ref (relative to this file). Never used by the package.
+[package]
+name = "bonsai-oracle"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+zpq-blake2-160 = { path = "../../../bonsai-ref" }
+
+[workspace]

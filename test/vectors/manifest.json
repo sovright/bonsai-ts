@@ -1,0 +1,102 @@
+{
+  "scheme": "ZPQ-B2SB-160",
+  "source": "https://github.com/valargroup/bonsai",
+  "commit": "b6ae0471b02d5ffef92ccbec01105f514ecc264c",
+  "license": "see upstream LICENSE",
+  "schema": 1,
+  "note": "Copied unmodified. Do not edit; regenerate the manifest only with a reviewed upstream bump.",
+  "files": {
+    "130.msg": {
+      "sha256": "fdbbab3154f86029a3ef79f358943079bd099a80dd4684c3c597a0a54073410b",
+      "upstream": "vectors/130.msg"
+    },
+    "130.sig": {
+      "sha256": "bd44ef50c0e06159e4bcbc6f76ffb6d3d98a17fe4806b2c0455e5bdf47d1b616",
+      "upstream": "vectors/130.sig"
+    },
+    "131.msg": {
+      "sha256": "d7b58bc1530935f509e34e3d57ac9a468dcc65ba1772fe37e06bb2309b79e1b3",
+      "upstream": "vectors/131.msg"
+    },
+    "131.sig": {
+      "sha256": "a211631c21db4b5d76f38de7199fbae16a4076f9514345cbccf805b8c88b0515",
+      "upstream": "vectors/131.sig"
+    },
+    "132.msg": {
+      "sha256": "610703ab506e8c128b35d07959b36228d373b2e2eb281e602470fe5b3b71cd1a",
+      "upstream": "vectors/132.msg"
+    },
+    "132.sig": {
+      "sha256": "c61d41cb5b397b900dff71a3383363eeeeba1282df62b47b49588aff87403a4c",
+      "upstream": "vectors/132.sig"
+    },
+    "133.msg": {
+      "sha256": "cd3f87f0bb4bcc3b28bbba27c868d7ce7f6cc79f55168deb9685bc207625332f",
+      "upstream": "vectors/133.msg"
+    },
+    "133.sig": {
+      "sha256": "b23e227febd8f7333e861ca552657f5d6e8f9549ef7e255eb34be51daa6ab95a",
+      "upstream": "vectors/133.sig"
+    },
+    "134.msg": {
+      "sha256": "5719a885e18ab11693797f4e05ff0010f329ab67d8bb5d0423cabef933208c25",
+      "upstream": "vectors/134.msg"
+    },
+    "134.sig": {
+      "sha256": "545afa92294e9ca7eca9e2db86a70399a53e72bf6ba1cc40d52cc46bd646bf78",
+      "upstream": "vectors/134.sig"
+    },
+    "135.msg": {
+      "sha256": "f81a199f70f16960ceb09eb93964682c0088a15e40281b02b08c34461351a811",
+      "upstream": "vectors/135.msg"
+    },
+    "135.sig": {
+      "sha256": "a1ff8a9c5d8a80ac204f68a2f6ca601411bab09e5b20425e1d840c1b407a7b3c",
+      "upstream": "vectors/135.sig"
+    },
+    "136.msg": {
+      "sha256": "40a983f600add32a9a12406d07f3be4059ec7f02ff1e75a3182ddd8151b7fd14",
+      "upstream": "vectors/136.msg"
+    },
+    "136.sig": {
+      "sha256": "878f858c05136ae76e41a9722606dc7c0212ec6130802ac4f182977f0771fa26",
+      "upstream": "vectors/136.sig"
+    },
+    "137.msg": {
+      "sha256": "21a10cb099dec766418cfde7059bb83acf9c17535a60dbd43e5930d38e63b396",
+      "upstream": "vectors/137.msg"
+    },
+    "137.sig": {
+      "sha256": "082d402c7d2e164d790fce21c49ba6e64adf54c4e0e508e53620a23af559674e",
+      "upstream": "vectors/137.sig"
+    },
+    "138.msg": {
+      "sha256": "7f76f9577e7860940a84848d6931eea869a4fc563bd69d740b925655d599eb71",
+      "upstream": "vectors/138.msg"
+    },
+    "138.sig": {
+      "sha256": "8f7581f3bb21a98a0c07f6bcc74b59cccfcce80c7ddcf48952e3402499c09c13",
+      "upstream": "vectors/138.sig"
+    },
+    "139.msg": {
+      "sha256": "e047657ec2b1f77fb5622cd44ecad47d9547054a838d40354189ad5876aac182",
+      "upstream": "vectors/139.msg"
+    },
+    "139.sig": {
+      "sha256": "8a4872cccb9907522b4cecba8bc515d43666fc7e092a510d3f871cd705fefe5c",
+      "upstream": "vectors/139.sig"
+    },
+    "SHA256SUMS": {
+      "sha256": "662800ba3c73245bdb899206cc11279671f6872a27d1c47ce5b928a6ccedf1e7",
+      "upstream": "vectors/SHA256SUMS"
+    },
+    "kat.json": {
+      "sha256": "fa06fb28292d49c3011a534a690dcce866311c1bcc60281a1870cebc550a0dbb",
+      "upstream": "vectors/kat.json"
+    },
+    "pk.bin": {
+      "sha256": "1963848e8b5111d5a0d0bf784f2703904faa156a563ec668e37e6e9f521c73b7",
+      "upstream": "vectors/pk.bin"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "bonsai-ts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure TypeScript implementation of the Bonsai ZPQ-B2SB-160 hash-based signature scheme. Unaudited.",
+  "files": [
+    "src",
+    "*.js",
+    "*.d.ts"
+  ],
+  "dependencies": {
+    "@noble/hashes": "2.5.0"
+  },
+  "devDependencies": {
+    "@paulmillr/jsbt": "0.7.3",
+    "@types/node": "26.3.0",
+    "prettier": "3.9.6",
+    "typescript": "7.0.2"
+  },
+  "scripts": {
+    "build": "tsc",
+    "build:clean": "rm *.{js,d.ts} 2> /dev/null",
+    "format": "prettier --write 'src/**/*.{js,ts}' 'test/**/*.{js,ts,mjs}' 'benchmark/**/*.ts'",
+    "format:check": "prettier --check 'src/**/*.{js,ts}' 'test/**/*.{js,ts,mjs}' 'benchmark/**/*.ts'",
+    "test": "node test/index.ts",
+    "test:bun": "bun test/index.ts",
+    "test:slow": "node test/index.ts slow",
+    "benchmark": "node benchmark/bonsai.ts"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./verify.js": "./verify.js",
+    "./sign.js": "./sign.js"
+  },
+  "engines": {
+    "node": ">= 20.19.0"
+  },
+  "type": "module",
+  "main": "index.js",
+  "module": "index.js",
+  "types": "index.d.ts",
+  "sideEffects": false,
+  "license": "UNLICENSED"
+}
