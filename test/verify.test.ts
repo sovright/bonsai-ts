@@ -4,7 +4,6 @@ import { runInNewContext } from 'node:vm';
 import { isCanonical, verify } from '../src/verify.ts';
 import { katCases, vector } from './utils.ts';
 
-const NOT_CANONICAL = new Set(['second-counter-in-layer-0']);
 const SLOW = process.argv.includes('slow');
 const EMPTY = new Uint8Array(0);
 
@@ -16,7 +15,7 @@ describe('verify', () => {
       const v = verify(c.signature, c.message, c.publicKey, c.context);
       const canon = isCanonical(c.signature, c.message, c.publicKey, c.context);
       eql(v, c.valid, `verify ${c.name}`);
-      eql(canon, c.valid && !NOT_CANONICAL.has(c.name), `isCanonical ${c.name}`);
+      eql(canon, c.canonical, `isCanonical ${c.name}`);
       if (v) valid++;
     }
     eql(valid, 11);

@@ -1,0 +1,33 @@
+name: Bonsai property tests
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: bonsai-ts
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: bonsai-ts
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: valargroup/bonsai
+          ref: b6ae0471b02d5ffef92ccbec01105f514ecc264c
+          path: bonsai-ref
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run fuzz:rust -- --seed 12345
+      - if: github.event_name == 'workflow_dispatch'
+        run: npm run fuzz:rust -- --target custody

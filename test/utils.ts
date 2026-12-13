@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), 'vectors');
 const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'));
+export const referenceCommit: string = manifest.commit;
 
 /** Reads a vector file, refusing it unless its SHA-256 matches the pinned manifest. */
 export function vector(name: string): Uint8Array {
@@ -28,6 +29,7 @@ function hex(value: unknown, field: string): Uint8Array {
 export type Case = {
   name: string;
   valid: boolean;
+  canonical: boolean;
   publicKey: Uint8Array;
   message: Uint8Array;
   context: Uint8Array;
@@ -49,6 +51,7 @@ export function katCases(): { kat: any; cases: Case[] } {
     return {
       name: c.name,
       valid: c.valid,
+      canonical: c.valid && c.name !== 'second-counter-in-layer-0',
       publicKey: hex(c.public_key, 'public_key'),
       message: hex(c.message, 'message'),
       context: hex(c.context, 'context'),

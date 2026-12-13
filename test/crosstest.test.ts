@@ -1,35 +1,14 @@
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { describe, should } from '@paulmillr/jsbt/test.js';
 import { deepStrictEqual as eql } from 'node:assert';
-import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { fromSeed } from '../src/sign.ts';
 import { isCanonical, verify } from '../src/verify.ts';
+import { available, enc, python, rust } from './oracle/index.ts';
 
 // Differential tests against the pinned Rust reference and the upstream Python verifier.
 // Build the oracle first: (cd test/oracle && cargo build --release). Reference checkout:
 // BONSAI_REF, default ../bonsai-ref next to this package.
-const here = dirname(fileURLToPath(import.meta.url));
-const REF = process.env.BONSAI_REF ?? join(here, '..', '..', 'bonsai-ref');
-const RUST = join(here, 'oracle', 'target', 'release', 'bonsai-oracle');
-const PY = join(here, 'oracle', 'verify_py.py');
 const SLOW = process.argv.includes('slow');
-const available = existsSync(RUST) && existsSync(join(REF, 'host', 'verify.py'));
-
-const enc = (b: Uint8Array) => (b.length ? bytesToHex(b) : '-');
-function rust(lines: string[]): string[] {
-  const out = execFileSync(RUST, { input: lines.join('\n') + '\n', maxBuffer: 1 << 28 });
-  return out.toString().trim().split('\n');
-}
-function python(lines: string[]): string[] {
-  const out = execFileSync('python3', ['-I', PY, REF], {
-    input: lines.join('\n') + '\n',
-    maxBuffer: 1 << 28,
-  });
-  return out.toString().trim().split('\n');
-}
 
 // Deterministic generator (xorshift32), so a failure is reproducible from its seed.
 function rng(seed: number) {
