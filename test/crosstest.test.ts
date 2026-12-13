@@ -47,11 +47,9 @@ function rng(seed: number) {
 }
 
 describe('crosstest', () => {
-  should('agree with Rust signatures and Rust/Python verdicts on fresh keys', () => {
-    if (!available) {
-      console.log('SKIPPED crosstest: build test/oracle and set BONSAI_REF');
-      return;
-    }
+  if (!available) console.log('SKIPPED crosstest: build test/oracle and set BONSAI_REF');
+  const oracle = available ? should : should.skip;
+  oracle('agree with Rust signatures and Rust/Python verdicts on fresh keys', () => {
     const seed = Number(process.env.CROSSTEST_SEED ?? 0xb0a5a1);
     const r = rng(seed);
     const keys = SLOW ? 12 : 4;
@@ -95,8 +93,7 @@ describe('crosstest', () => {
     eql(js.filter((x) => x === '1').length >= keys * 3, true);
   });
 
-  should('match Rust public keys for both modes (custody: slow)', () => {
-    if (!available) return;
+  oracle('match Rust public keys for both modes (custody: slow)', () => {
     const r = rng(7);
     const modes = SLOW ? ['regular', 'custody'] : ['regular'];
     for (const mode of modes) {

@@ -39,25 +39,26 @@ key.destroy();
   non-`Uint8Array`, shared/detached/resizable memory).
 - `fromSeed` throws before taking ownership of K (`TypeError` / `RangeError`); once it accepts the
   arguments it wipes K, even if setup fails.
-- `sign` is deterministic. Before returning, it computes the signature twice independently and
-  requires both to match and to pass `isCanonical`; on a mismatch it destroys the key and throws.
+- `sign` is deterministic. Before returning, it computes the signature twice and requires both
+  to match and to pass `isCanonical`; on a mismatch it destroys the key and throws. The second
+  pass uses its own copies of the seeds and its own hash scratch (the top tree is shared).
 
 **Budgets are the application's job.** Regular keys allow 2²¹ signatures, custody keys 2²⁸, across
 every copy and restore. The library cannot count them durably.
 
 ## What is verified
 
-| Check | Result |
-| --- | --- |
-| 36 labelled KAT cases (`verify` and `isCanonical` matrix, incl. `second-counter-in-layer-0`: valid, not canonical) | pass |
-| 10 binary fixtures 130..139 | verify, canonical, and re-signed byte for byte |
-| 7 regular + 3 custody signatures from the KAT keys | byte-identical to Rust |
-| Every recorded intermediate of the 10 honest traces (derived seeds, R counters, FORS leaves, J, FORS key, WOTS counters, 63 omitted siblings) | match |
-| Hash-call cost: 435 F, 212 H, 4 T, 3 G, 1 digest per valid verify; zero hashes for bad lengths; early stop on a bad digit check | match the Rust cost tests |
-| Differential: fresh random keys, JS signatures vs the Rust signer; verdicts on mutated inputs vs Rust `verify`, Rust `is_canonical` and the upstream Python `host/verify.py` | agree |
-| Every single-bit change to fixture 130 (slow) | rejected |
-| Node 26, Bun | pass |
-| Verifier-only bundle | ~6.5 KB gzip (with BLAKE2); no signer code |
+| Check                                                                                                                                                                        | Result                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 36 labelled KAT cases (`verify` and `isCanonical` matrix, incl. `second-counter-in-layer-0`: valid, not canonical)                                                           | pass                                           |
+| 10 binary fixtures 130..139                                                                                                                                                  | verify, canonical, and re-signed byte for byte |
+| 7 regular + 3 custody signatures from the KAT keys                                                                                                                           | byte-identical to Rust                         |
+| Every recorded intermediate of the 10 honest traces (derived seeds, R counters, FORS leaves, J, FORS key, WOTS counters, 63 omitted siblings)                                | match                                          |
+| Hash-call cost: 435 F, 212 H, 4 T, 3 G, 1 digest per valid verify; zero hashes for bad lengths; early stop on a bad digit check                                              | match the Rust cost tests                      |
+| Differential: fresh random keys, JS signatures vs the Rust signer; verdicts on mutated inputs vs Rust `verify`, Rust `is_canonical` and the upstream Python `host/verify.py` | agree                                          |
+| Every single-bit change to fixture 130 (slow)                                                                                                                                | rejected                                       |
+| Node 26, Bun                                                                                                                                                                 | pass                                           |
+| Verifier-only bundle                                                                                                                                                         | ~6.5 KB gzip (with BLAKE2); no signer code     |
 
 ## Development
 
