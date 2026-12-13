@@ -5,10 +5,6 @@ a stateless post-quantum hash-based signature (FORS + three-layer WOTS+C hypertr
 BLAKE2s-256 / BLAKE2b-512), following the conventions of the
 [noble](https://paulmillr.com/noble/) libraries.
 
-> **Status: work in progress, unaudited, unpublished.** Not affiliated with or reviewed by the
-> noble project. Do not use with real keys. Built from the
-> [implementation plan](https://gist.github.com/zmanian/74859573a3764df7bff32b6a0f7c1997).
-
 - Pinned reference: valargroup/bonsai
   [`b6ae0471b02d5ffef92ccbec01105f514ecc264c`](https://github.com/valargroup/bonsai/tree/b6ae0471b02d5ffef92ccbec01105f514ecc264c)
   (RC2 wire profile plus `is_canonical`). No version byte is on the wire: a different revision is a
