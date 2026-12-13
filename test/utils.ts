@@ -68,4 +68,24 @@ export function honestCases(): Case[] {
   return katCases().cases.filter((c) => c.raw.secret !== undefined);
 }
 
+export type Example = Omit<Case, 'raw'>;
+
+/** Labelled RC2 cases followed by the ten binary fixtures in numeric order. */
+export function verificationCases(): Example[] {
+  const corpus: Example[] = katCases().cases;
+  const publicKey = vector('pk.bin');
+  for (let n = 130; n <= 139; n++) {
+    corpus.push({
+      name: `fixture ${n}`,
+      valid: true,
+      canonical: true,
+      publicKey,
+      message: vector(`${n}.msg`),
+      context: new Uint8Array(),
+      signature: vector(`${n}.sig`),
+    });
+  }
+  return corpus;
+}
+
 export { hex };

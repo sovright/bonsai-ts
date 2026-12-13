@@ -29,5 +29,13 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm run fuzz:rust -- --seed 12345
+      - name: RC2 regular restores and Python agreement
+        if: github.event_name == 'pull_request'
+        run: npm run test:rc2 -- --regular
+      - name: Property test coverage
+        run: npm run test:coverage
+      - name: Full RC2 restores and Python agreement
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:rc2
       - if: github.event_name == 'workflow_dispatch'
         run: npm run fuzz:rust -- --target custody

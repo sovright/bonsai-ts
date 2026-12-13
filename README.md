@@ -115,6 +115,35 @@ This suite focuses on conformance to the TypeScript port's pinned revision. It g
 signing inputs and uses the repository's fixed negative vectors. It does not reproduce the
 native instrumentation or hardware-wallet tests.
 
+### RC2 release compatibility
+
+Use the clean sibling checkout above and Python 3. The restore tests use only public test
+inputs from [Valar’s release matrix](https://github.com/valargroup/pq-fuzz/blob/01eed46013176128fafde185cb937c57dbfc28fb/tools/release-pins/release_probe.rs).
+
+```sh
+npm run test:rc2 -- --regular  # two regular keys, 50 verification cases
+npm run test:rc2               # two regular and two custody keys, 54 cases
+npm run test:coverage          # Node 24 coverage for the default property tests
+```
+
+The [restore checksums](test/rc2-restores.json) record four public keys and eight signatures
+that matched byte for byte across three Rust builds. They cover the RC2 release tag
+(`58258f1`), [Valar’s December 10 replay](https://github.com/valargroup/pq-fuzz/pull/7)
+(`33a3165`) and this port’s reference (`b6ae047`). Only the last has `is_canonical`.
+The first two shipped 33 labelled vectors. All three verified the same expected verdicts
+for the extended set of 36 labelled vectors and ten numbered fixtures.
+
+The TypeScript test restores the same keys and signs both public messages with empty
+contexts, then compares SHA-256 checksums with those recorded Rust results. It checks
+TypeScript and the pinned Python verifier against the expected verdicts for the 46 vectors
+and the newly signed messages. TypeScript checks canonicality separately. This command
+uses recorded Rust results. Use `npm run fuzz:rust` for live comparisons with `b6ae047`.
+
+Pull requests check regular restores. Manual workflow runs include custody. Both report
+line, branch and function coverage for the TypeScript source files loaded by the default
+property tests. Coverage excludes the separate restore and cross-language checks.
+The property runner prints its random seed for replay with `npm run fuzz -- --seed N`.
+
 ## Not done yet
 
 - Performance work. Custody setup is about 25 s single-threaded, and regular signing about 0.5 s

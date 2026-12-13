@@ -14,9 +14,7 @@ import {
 } from '../../src/sign.ts';
 import { isCanonical, verify } from '../../src/verify.ts';
 import { enc, rust } from '../oracle/index.ts';
-import { type Case, katCases, vector } from '../utils.ts';
-
-type Example = Omit<Case, 'raw'>;
+import { type Example, verificationCases } from '../utils.ts';
 
 export type Property<T> = { inputs: fc.Arbitrary<T>; check: (value: T) => void };
 
@@ -36,19 +34,7 @@ function requests(c: Example) {
 }
 
 export function verification(withRust: boolean) {
-  const corpus: Example[] = katCases().cases;
-  const publicKey = vector('pk.bin');
-  for (let n = 130; n <= 139; n++) {
-    corpus.push({
-      name: `fixture ${n}`,
-      valid: true,
-      canonical: true,
-      publicKey,
-      message: vector(`${n}.msg`),
-      context: new Uint8Array(),
-      signature: vector(`${n}.sig`),
-    });
-  }
+  const corpus = verificationCases();
   // Always cover the entire corpus. Rust sees only the bytes, so batch its checks once.
   const answers = withRust ? rust(corpus.flatMap(requests)) : undefined;
   for (const [i, c] of corpus.entries()) {
