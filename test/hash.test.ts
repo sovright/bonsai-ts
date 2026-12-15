@@ -172,6 +172,59 @@ describe('hash and layout', () => {
     );
   });
 
+  should('match one-shot BLAKE2s across interleaved F, H and G calls, seeds and destroy', () => {
+    // Two instances take turns, so neither can lean on state the other left behind.
+    const seeds = [1, 2].map((k) => new Uint8Array(20).map((_, i) => i * 13 + k));
+    const instances = seeds.map((S) => new Hashes(S));
+    const node = (i: number) => new Uint8Array(20).map((_, j) => (i * 31 + j * 7) & 0xff);
+    const A = new Uint8Array(22);
+    const G = (
+      S: Uint8Array,
+      layer: number,
+      tree: number,
+      leaf: number,
+      V: Uint8Array,
+      ctr: number
+    ) => {
+      writeAddress(A, 0, layer, tree, 0, leaf, 0, 0);
+      const C = new Uint8Array(4);
+      new DataView(C.buffer).setUint32(0, ctr);
+      return blake2s(concatBytes(S, A, V, C), { personalization: PERS_WOT });
+    };
+    // F and H at address (1, 7, role 2, 3, 4, 5).
+    const F = (S: Uint8Array, x: Uint8Array) => {
+      writeAddress(A, 0, 1, 7, 2, 3, 4, 5);
+      return blake2s(concatBytes(S, new Uint8Array(44), A, x)).slice(0, 20);
+    };
+    const H = (S: Uint8Array, l: Uint8Array, r: Uint8Array) => {
+      writeAddress(A, 0, 1, 7, 2, 3, 4, 5);
+      return blake2s(concatBytes(S, new Uint8Array(44), A, l, r)).slice(0, 20);
+    };
+    for (let round = 0; round < 2; round++) {
+      // G splits the counter between its two blocks: vary both halves.
+      for (const ctr of [0, 1, 0xfffe, 0xffff, 0x10000, 0x10001, 0xffffffff, 2]) {
+        for (const [k, hashes] of instances.entries()) {
+          const S = seeds[k];
+          eql(hashes.g(1, 7, 3, node(1), ctr), G(S, 1, 7, 3, node(1), ctr), `counter ${ctr}`);
+          eql(hashes.f(1, 7, 2, 3, 4, 5, node(ctr & 0xff)), F(S, node(ctr & 0xff)));
+        }
+      }
+      for (const [k, hashes] of instances.entries()) {
+        const S = seeds[k];
+        // Another node, leaf, layer and tree.
+        eql(hashes.g(1, 7, 3, node(2), 5), G(S, 1, 7, 3, node(2), 5));
+        eql(hashes.g(1, 7, 4, node(2), 5), G(S, 1, 7, 4, node(2), 5));
+        eql(hashes.g(2, 7, 4, node(2), 5), G(S, 2, 7, 4, node(2), 5));
+        eql(hashes.g(2, 8, 4, node(2), 5), G(S, 2, 8, 4, node(2), 5));
+        // H leaves a right node in the final block; the next F must not hash it.
+        eql(hashes.h(1, 7, 2, 3, 4, 5, node(3), node(4)), H(S, node(3), node(4)));
+        eql(hashes.f(1, 7, 2, 3, 4, 5, node(5)), F(S, node(5)));
+        // The second round runs after destroy, which wipes the scratch but keeps the seed state.
+        hashes.destroy();
+      }
+    }
+  });
+
   should("hash M' with context and message split at every block boundary", () => {
     const pk = new Uint8Array(40).fill(1);
     const R = new Uint8Array(20).fill(2);
