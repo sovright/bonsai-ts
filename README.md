@@ -5,14 +5,15 @@ a stateless post-quantum hash-based signature (FORS + three-layer WOTS+C hypertr
 BLAKE2s-256 / BLAKE2b-512), following the conventions of the
 [noble](https://paulmillr.com/noble/) libraries.
 
-> **Status: work in progress, unaudited, unpublished.** Not affiliated with or reviewed by the
-> noble project. Do not use with real keys. Built from the
-> [implementation plan](https://gist.github.com/zmanian/74859573a3764df7bff32b6a0f7c1997).
+> **Status: work in progress, unaudited, not published to npm.** Not affiliated with or reviewed by
+> the noble project. Do not use with real keys.
 
 - Pinned reference: valargroup/bonsai
   [`b6ae0471b02d5ffef92ccbec01105f514ecc264c`](https://github.com/valargroup/bonsai/tree/b6ae0471b02d5ffef92ccbec01105f514ecc264c)
-  (RC2 wire profile plus `is_canonical`). No version byte is on the wire: a different revision is a
-  different scheme.
+  (RC2 wire profile plus `is_canonical`). This is the same scheme and test vectors as the
+  released [`zpq-blake2-160` 0.4.0](https://github.com/valargroup/bonsai/blob/main/CHANGELOG.md),
+  which changed only documentation since this commit. No version byte is on the wire: a different
+  revision is a different scheme.
 - One runtime dependency: `@noble/hashes` 2.5.0 (exact), for BLAKE2.
 - 7,812-byte signatures, 40-byte public keys, 0..255-byte context.
 
@@ -90,6 +91,10 @@ tests refuse any file whose hash changed.
 
 ## License
 
-**Undecided.** noble libraries are MIT; the Bonsai reference crate is Apache-2.0 and this port
-follows its code closely. Decide before any upstream PR. `test/vectors/` is copied from
-valargroup/bonsai under its license, included as `test/vectors/UPSTREAM-LICENSE`.
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at
+your option.
+
+This port follows the Bonsai reference implementation,
+[valargroup/bonsai](https://github.com/valargroup/bonsai), which is licensed under Apache-2.0.
+`test/vectors/` is copied unmodified from valargroup/bonsai under that license, included as
+`test/vectors/UPSTREAM-LICENSE`.
