@@ -16,6 +16,7 @@
   "devDependencies": {
     "@paulmillr/jsbt": "0.7.3",
     "@types/node": "26.3.0",
+    "fast-check": "4.11.0",
     "prettier": "3.9.6",
     "typescript": "7.0.2"
   },
@@ -26,7 +27,11 @@
     "format:check": "prettier --check 'src/**/*.{js,ts}' 'test/**/*.{js,ts,mjs}' 'benchmark/**/*.ts'",
     "test": "node test/index.ts",
     "test:bun": "bun test/index.ts",
+    "test:rc2": "node test/rc2.ts",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=src/*.ts test/fuzz/run.ts",
     "test:slow": "node test/index.ts slow",
+    "fuzz": "node test/fuzz/run.ts",
+    "fuzz:rust": "node test/fuzz/run.ts --rust",
     "benchmark": "node benchmark/bonsai.ts"
   },
   "exports": {

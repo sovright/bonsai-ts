@@ -5,9 +5,6 @@ a stateless post-quantum hash-based signature (FORS + three-layer WOTS+C hypertr
 BLAKE2s-256 / BLAKE2b-512), following the conventions of the
 [noble](https://paulmillr.com/noble/) libraries.
 
-> **Status: work in progress, unaudited, not published to npm.** Not affiliated with or reviewed by
-> the noble project. Do not use with real keys.
-
 - Pinned reference: valargroup/bonsai
   [`b6ae0471b02d5ffef92ccbec01105f514ecc264c`](https://github.com/valargroup/bonsai/tree/b6ae0471b02d5ffef92ccbec01105f514ecc264c)
   (RC2 wire profile plus `is_canonical`). This is the same scheme and test vectors as the
@@ -79,6 +76,73 @@ git -C ../bonsai-ref checkout b6ae0471b02d5ffef92ccbec01105f514ecc264c
 `test/vectors/` is the upstream `vectors/` directory, copied unmodified, with a SHA-256 manifest;
 tests refuse any file whose hash changed.
 
+### Property-based fuzzing
+
+Use Node 24 and `npm ci --ignore-scripts`. The [fast-check runner](test/fuzz/run.ts) generates
+disposable test inputs. Its seeds are public and reproducible. Never use these keys for funds.
+
+```sh
+npm run fuzz
+npm run fuzz -- --target digest --runs 1000 --seed 600
+npm run fuzz -- --target verify --seed 12345 --path 2
+npm run fuzz:rust -- --seed 12345
+npm run fuzz:rust -- --target custody
+```
+
+| Target    | Default cases | Checks                                                                                                                                                                                               |
+| --------- | ------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `digest`  |           100 | Compare streaming message framing, 18 FORS leaves and the 32-bit index with one-shot BLAKE2b and a separate bit reader. Both use noble for hashing.                                                  |
+| `verify`  |           100 | First check all 36 labelled cases and 10 binary fixtures. Then vary offsets, padding and Buffer or Uint8Array storage while preserving the vector bytes. Check both verdicts and input immutability. |
+| `sign`    |             3 | Generate regular keys, messages up to 4,096 bytes and contexts up to 255 bytes. Check secret wiping, repeat signing, verification and canonicality.                                                  |
+| `custody` |     1, opt-in | Run the same signing checks with a full custody tree. Setup can take minutes.                                                                                                                        |
+
+Without `--target`, the runner runs the first three targets. `--runs` sets the count **per target**.
+Each run prints its seed. On a generated failure, copy the printed command to replay one case
+with the same checkout and lockfile. Digest and layout failures shrink automatically. Signing
+stops at the first failure to avoid repeated tree construction. Vector failures identify the
+fixture directly.
+
+`fuzz:rust` requires Cargo with Rust 1.87+ and the clean sibling checkout from the setup above.
+It checks the commit against `test/vectors/manifest.json` and builds the locked release oracle
+before testing. It compares both verdicts on every reference vector and checks public keys,
+signature bytes and both verdicts on every generated signing case. Digest and JavaScript view
+checks run locally. Pull requests run the seeded Rust comparison. Manual runs of the
+[workflow](.github/workflows/fuzz.yml) also generate a custody key.
+
+Valar's [Rust campaign](https://github.com/valargroup/pq-fuzz) used coverage-guided libFuzzer.
+This suite focuses on conformance to the TypeScript port's pinned revision. It generates valid
+signing inputs and uses the repository's fixed negative vectors. It does not reproduce the
+native instrumentation or hardware-wallet tests.
+
+### RC2 release compatibility
+
+Use the clean sibling checkout above and Python 3. The restore tests use only public test
+inputs from [Valar’s release matrix](https://github.com/valargroup/pq-fuzz/blob/01eed46013176128fafde185cb937c57dbfc28fb/tools/release-pins/release_probe.rs).
+
+```sh
+npm run test:rc2 -- --regular  # two regular keys, 50 verification cases
+npm run test:rc2               # two regular and two custody keys, 54 cases
+npm run test:coverage          # Node 24 coverage for the default property tests
+```
+
+The [restore checksums](test/rc2-restores.json) record four public keys and eight signatures
+that matched byte for byte across three Rust builds. They cover the RC2 release tag
+(`58258f1`), [Valar’s December 10 replay](https://github.com/valargroup/pq-fuzz/pull/7)
+(`33a3165`) and this port’s reference (`b6ae047`). Only the last has `is_canonical`.
+The first two shipped 33 labelled vectors. All three verified the same expected verdicts
+for the extended set of 36 labelled vectors and ten numbered fixtures.
+
+The TypeScript test restores the same keys and signs both public messages with empty
+contexts, then compares SHA-256 checksums with those recorded Rust results. It checks
+TypeScript and the pinned Python verifier against the expected verdicts for the 46 vectors
+and the newly signed messages. TypeScript checks canonicality separately. This command
+uses recorded Rust results. Use `npm run fuzz:rust` for live comparisons with `b6ae047`.
+
+Pull requests check regular restores. Manual workflow runs include custody. Both report
+line, branch and function coverage for the TypeScript source files loaded by the default
+property tests. Coverage excludes the separate restore and cross-language checks.
+The property runner prints its random seed for replay with `npm run fuzz -- --seed N`.
+
 ## Not done yet
 
 - Performance work. Custody setup is about 25 s single-threaded, and regular signing about 0.5 s
@@ -86,7 +150,7 @@ tests refuse any file whose hash changed.
   setup, each measured before and after.
 - Packaging: JSR manifest, `jsbt-check`, CI matrix (Node 20/22/24/26, Bun, Deno, browser),
   `npm pack` consumer test, size budgets.
-- Property and fuzz tests beyond the seeded crosstest. Memory/wipe observation tests.
+- Memory/wipe observation tests beyond caller-visible input checks.
 - Independent review. The open upstream issues on signer fault behaviour (#42, #47, #59) apply.
 
 ## License
