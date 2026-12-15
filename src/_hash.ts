@@ -9,7 +9,7 @@
  * 20-byte digest (`dkLen: 20`) changes the parameter block and gives different bytes.
  * @module
  */
-import { blake2b, blake2s } from '@noble/hashes/blake2.js';
+import { _BLAKE2s, blake2b } from '@noble/hashes/blake2.js';
 import { clean } from '@noble/hashes/utils.js';
 import {
   FORS_HEIGHT,
@@ -130,6 +130,53 @@ export const COUNTERS: { on: boolean; f: number; h: number; t: number; g: number
   d: 0,
 };
 
+/** What noble's BLAKE2s compression reads and updates: the input length so far and h[0..7]. */
+type Blake2sState = { length: number; S: Int32Array };
+
+/**
+ * noble's BLAKE2s compression function, read from its prototype once, as noble's own one-shot
+ * `blake2s` does. It compresses one block of 16 words into `state.S`, with `state.length` counting
+ * the input so far, this block included. It is the only noble internal used here: the exact 2.5.0
+ * pin holds it fixed, and a test compares each hash shape with the public `blake2s`.
+ */
+const compress = /* @__PURE__ */ Function.prototype.call.bind(
+  Object.getOwnPropertyDescriptor(_BLAKE2s.prototype, 'compress')!.value
+) as (state: Blake2sState, block: Int32Array, offset: number, isLast: boolean) => void;
+
+/** Reads a little-endian 32-bit word as a signed integer, for an Int32Array. */
+function readLe32(data: Uint8Array, pos: number): number {
+  return data[pos] | (data[pos + 1] << 8) | (data[pos + 2] << 16) | (data[pos + 3] << 24);
+}
+
+/** Reads 64 bytes as the 16 little-endian words of a BLAKE2s block. */
+function loadBlock(bytes: Uint8Array, words: Int32Array): void {
+  for (let i = 0; i < 16; i++) words[i] = readLe32(bytes, 4 * i);
+}
+
+/**
+ * The starting state of unkeyed BLAKE2s-256 (RFC 7693): the IV xored with the parameter block,
+ * whose first word is 0x01010020 (32-byte digest, fanout and depth 1) and whose last two words
+ * hold the personalization.
+ */
+function startState(personalization?: Uint8Array): Int32Array {
+  const h = Int32Array.of(
+    0x6a09e667,
+    0xbb67ae85,
+    0x3c6ef372,
+    0xa54ff53a,
+    0x510e527f,
+    0x9b05688c,
+    0x1f83d9ab,
+    0x5be0cd19
+  );
+  h[0] ^= 0x01010020;
+  if (personalization) {
+    h[6] ^= readLe32(personalization, 0);
+    h[7] ^= readLe32(personalization, 4);
+  }
+  return h;
+}
+
 /**
  * The tweakable hashes of one public seed S.
  *
@@ -138,23 +185,50 @@ export const COUNTERS: { on: boolean; f: number; h: number; t: number; g: number
  * - G (WOTS+C digits): BLAKE2s-256 personalized `ZPQWOTv1` over the unpadded S, a role-0
  *   address, the signed node and a 32-bit counter.
  *
- * Padding S to a full block matches the Rust reference, which compresses it once and clones.
- * The scratch buffers are private to this instance and every call is synchronous.
+ * Every F and H input starts with the same block, S and 44 zeros. As in the Rust reference, that
+ * block is compressed once per seed, and each F or H compresses only its final block. G compresses
+ * both of its blocks on every call. The BLAKE2s states and scratch buffers belong to this instance
+ * alone, so the signer's two passes share none of them, and every call is synchronous.
  */
 export class Hashes {
   readonly seed: Uint8Array;
-  private readonly short: Uint8Array; // S | 44 zeros | A | left | right
+  private readonly state: Blake2sState = { length: 0, S: new Int32Array(8) };
+  private readonly seeded: Int32Array; // state after S | 44 zeros, public
+  private readonly digitsStart: Int32Array = startState(PERS_WOT); // public
+  private readonly last = new Uint8Array(64); // A | left | right, or the low two counter bytes
+  // Off-heap, like noble's own block buffers, so compress() always sees one kind of array.
+  private readonly words = new Int32Array(new ArrayBuffer(64));
   private readonly long: Uint8Array; // S | 108 zeros | A | up to 53 nodes
-  private readonly digits: Uint8Array; // S | A | V | counter
+  private readonly digits = new Uint8Array(64); // S | A | V | high two counter bytes
 
   constructor(seed: Uint8Array) {
     this.seed = Uint8Array.from(seed);
-    this.short = new Uint8Array(64 + 22 + 2 * N);
-    this.short.set(seed);
+    const first = new Uint8Array(64);
+    first.set(seed);
+    this.absorb(startState(), first);
+    this.seeded = this.state.S.slice();
     this.long = new Uint8Array(128 + 22 + WOTS_CHAINS * N);
     this.long.set(seed);
-    this.digits = new Uint8Array(N + 22 + N + 4);
     this.digits.set(seed);
+  }
+
+  /** Starts from `start` and compresses `block` as the first 64 bytes of a longer input. */
+  private absorb(start: Int32Array, block: Uint8Array): void {
+    loadBlock(block, this.words);
+    this.state.S.set(start);
+    this.state.length = 64;
+    compress(this.state, this.words, 0, false);
+  }
+
+  /** Compresses `last` as the final block of a `bytes`-byte input; returns `outLen` bytes. */
+  private finish(bytes: number, outLen: number): Uint8Array {
+    loadBlock(this.last, this.words);
+    this.state.length = bytes;
+    compress(this.state, this.words, 0, true);
+    const h = this.state.S;
+    const out = new Uint8Array(outLen);
+    for (let i = 0; i < outLen; i++) out[i] = h[i >>> 2] >>> ((i & 3) << 3);
+    return out;
   }
 
   /** F: one node at an address. */
@@ -168,10 +242,12 @@ export class Hashes {
     x: Uint8Array
   ): Uint8Array {
     if (COUNTERS.on) COUNTERS.f++;
-    const m = this.short;
-    writeAddress(m, 64, layer, tree, role, w0, w1, w2);
-    m.set(x, 86);
-    return first20(blake2s(m.subarray(0, 106)));
+    const m = this.last;
+    writeAddress(m, 0, layer, tree, role, w0, w1, w2);
+    m.set(x, 22);
+    m.fill(0, 42);
+    this.state.S.set(this.seeded);
+    return this.finish(64 + 42, N);
   }
 
   /** H: two nodes, left then right, at an address. */
@@ -186,11 +262,13 @@ export class Hashes {
     right: Uint8Array
   ): Uint8Array {
     if (COUNTERS.on) COUNTERS.h++;
-    const m = this.short;
-    writeAddress(m, 64, layer, tree, role, w0, w1, w2);
-    m.set(left, 86);
-    m.set(right, 106);
-    return first20(blake2s(m));
+    const m = this.last;
+    writeAddress(m, 0, layer, tree, role, w0, w1, w2);
+    m.set(left, 22);
+    m.set(right, 42);
+    m.fill(0, 62);
+    this.state.S.set(this.seeded);
+    return this.finish(64 + 62, N);
   }
 
   /** T: compresses packed nodes (18 FORS roots or 53 WOTS endpoints) at an address. */
@@ -213,13 +291,22 @@ export class Hashes {
     const m = this.digits;
     writeAddress(m, N, layer, tree, ROLE_WOTS_CHAIN, leaf, 0, 0);
     m.set(signed, 42);
-    be32(m, 62, counter);
-    return blake2s(m, { personalization: PERS_WOT });
+    m[62] = counter >>> 24;
+    m[63] = counter >>> 16;
+    this.absorb(this.digitsStart, m);
+    const last = this.last;
+    last.fill(0);
+    last[0] = counter >>> 8;
+    last[1] = counter;
+    return this.finish(64 + 2, 32);
   }
 
-  /** Clears the scratch buffers. The seed is public. */
+  /**
+   * Clears the scratch buffers, which hold secret-derived inputs and outputs while signing. The
+   * seed and the starting states are public.
+   */
   destroy(): void {
-    clean(this.short.subarray(64), this.long.subarray(128), this.digits.subarray(N));
+    clean(this.last, this.words, this.state.S, this.long.subarray(128), this.digits.subarray(N));
   }
 }
 
