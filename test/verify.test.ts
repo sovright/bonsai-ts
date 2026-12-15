@@ -84,8 +84,7 @@ describe('verify', () => {
     }
   });
 
-  should('reject all eight single-bit changes per byte (slow)', () => {
-    if (!SLOW) return;
+  (SLOW ? should : should.skip)('reject all eight single-bit changes per byte (slow)', () => {
     const pk = vector('pk.bin');
     const msg = vector('130.msg');
     const sig = vector('130.sig');
@@ -116,12 +115,23 @@ describe('verify', () => {
     eql([sig, msg, pk], copies);
   });
 
-  should('ignore subclass overrides of length, subarray and buffer', () => {
+  should('ignore subclass overrides of length, subarray, buffer, byteOffset and byteLength', () => {
     const pk = vector('pk.bin');
     const msg = vector('130.msg');
     const sig = vector('130.sig');
+    // A decoy holding a valid signature: reading through the overridden getters would accept.
+    const decoy = Uint8Array.from(sig).buffer;
     class Liar extends Uint8Array {
       override get length() {
+        return 7812;
+      }
+      override get buffer(): any {
+        return decoy;
+      }
+      override get byteOffset() {
+        return 0;
+      }
+      override get byteLength() {
         return 7812;
       }
       override subarray(): any {

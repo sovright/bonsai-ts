@@ -2,6 +2,7 @@ import { bytesToHex, hexToBytes } from '@noble/hashes/utils.js';
 import { describe, should } from '@paulmillr/jsbt/test.js';
 import { deepStrictEqual as eql, notDeepStrictEqual, throws } from 'node:assert';
 import { fromSeed, type SigningKey } from '../src/sign.ts';
+import { Hashes } from '../src/_hash.ts';
 import { isCanonical, verify } from '../src/verify.ts';
 import { honestCases, vector } from './utils.ts';
 
@@ -46,8 +47,8 @@ describe('sign', () => {
     for (const g of groups) checkGroup(g);
   });
 
-  should('match all three custody signatures byte for byte (slow: two 65,536-leaf trees)', () => {
-    if (!SLOW) return;
+  const slow = SLOW ? should : should.skip;
+  slow('match all three custody signatures byte for byte (slow: two 65,536-leaf trees)', () => {
     const groups = byKey('custody');
     eql(groups.length, 2);
     for (const g of groups) checkGroup(g);
@@ -161,6 +162,35 @@ describe('key lifecycle', () => {
     key.destroy();
     throws(() => key.sign(EMPTY, EMPTY), /destroyed/);
     throws(() => key.publicKey(), /destroyed/);
+  });
+
+  should('destroy the key and return nothing when one pass is faulted', () => {
+    // Fault a single F output in the first pass only: the two candidates differ.
+    const key = fromSeed('regular', K(), S());
+    const good = key.sign(EMPTY, EMPTY);
+    const original = Hashes.prototype.f;
+    let armed = true;
+    Hashes.prototype.f = function (this: Hashes, ...args: Parameters<typeof original>) {
+      const out = original.apply(this, args);
+      if (!armed) return out;
+      armed = false;
+      const faulty = Uint8Array.from(out);
+      faulty[0] ^= 1;
+      return faulty;
+    };
+    let result: Uint8Array | undefined;
+    try {
+      throws(() => {
+        result = key.sign(EMPTY, EMPTY);
+      }, /self-check failed/);
+    } finally {
+      Hashes.prototype.f = original;
+    }
+    eql(armed, false);
+    eql(result, undefined);
+    throws(() => key.sign(EMPTY, EMPTY), /destroyed/);
+    throws(() => key.publicKey(), /destroyed/);
+    eql(good.length, 7812);
   });
 
   should('validate sign arguments', () => {

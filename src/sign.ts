@@ -183,11 +183,21 @@ function handle(state: KeyState, top: Levels, pk: Uint8Array): SigningKey {
       let first: Uint8Array | undefined;
       let second: Uint8Array | undefined;
       let framed: Framed | undefined;
+      let shadow: KeyState | undefined;
       try {
         // Snapshot the caller's bytes so both passes and the check read the same input.
         framed = { context: Uint8Array.from(ctx), message: Uint8Array.from(msg) };
+        // The second pass runs on its own copies of the seeds and its own hash scratch, so a
+        // fault in one pass's working state cannot make both candidates wrong in the same way.
+        shadow = Object.freeze({
+          mode: state.mode,
+          seed: Uint8Array.from(state.seed),
+          prf: Uint8Array.from(state.prf),
+          pkSeed: state.pkSeed,
+          hashes: new Hashes(state.pkSeed),
+        });
         first = candidate(state, top, pk, framed);
-        second = candidate(state, top, pk, framed);
+        second = candidate(shadow, top, pk, framed);
         const consistent = equalBytes(first, second);
         if (!consistent || !isCanonical(first, framed.message, pk, framed.context)) {
           destroy();
@@ -198,6 +208,10 @@ function handle(state: KeyState, top: Levels, pk: Uint8Array): SigningKey {
         if (first) clean(first);
         if (second) clean(second);
         if (framed) clean(framed.context, framed.message);
+        if (shadow) {
+          clean(shadow.seed, shadow.prf);
+          shadow.hashes.destroy();
+        }
         // Hash scratch last held secret-derived inputs; the handle keeps no copy between calls.
         state.hashes.destroy();
         busy = false;

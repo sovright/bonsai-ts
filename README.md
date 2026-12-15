@@ -7,8 +7,10 @@ BLAKE2s-256 / BLAKE2b-512), following the conventions of the
 
 - Pinned reference: valargroup/bonsai
   [`b6ae0471b02d5ffef92ccbec01105f514ecc264c`](https://github.com/valargroup/bonsai/tree/b6ae0471b02d5ffef92ccbec01105f514ecc264c)
-  (RC2 wire profile plus `is_canonical`). No version byte is on the wire: a different revision is a
-  different scheme.
+  (RC2 wire profile plus `is_canonical`). This is the same scheme and test vectors as the
+  released [`zpq-blake2-160` 0.4.0](https://github.com/valargroup/bonsai/blob/main/CHANGELOG.md),
+  which changed only documentation since this commit. No version byte is on the wire: a different
+  revision is a different scheme.
 - One runtime dependency: `@noble/hashes` 2.5.0 (exact), for BLAKE2.
 - 7,812-byte signatures, 40-byte public keys, 0..255-byte context.
 
@@ -35,25 +37,26 @@ key.destroy();
   non-`Uint8Array`, shared/detached/resizable memory).
 - `fromSeed` throws before taking ownership of K (`TypeError` / `RangeError`); once it accepts the
   arguments it wipes K, even if setup fails.
-- `sign` is deterministic. Before returning, it computes the signature twice independently and
-  requires both to match and to pass `isCanonical`; on a mismatch it destroys the key and throws.
+- `sign` is deterministic. Before returning, it computes the signature twice and requires both
+  to match and to pass `isCanonical`; on a mismatch it destroys the key and throws. The second
+  pass uses its own copies of the seeds and its own hash scratch (the top tree is shared).
 
 **Budgets are the application's job.** Regular keys allow 2²¹ signatures, custody keys 2²⁸, across
 every copy and restore. The library cannot count them durably.
 
 ## What is verified
 
-| Check | Result |
-| --- | --- |
-| 36 labelled KAT cases (`verify` and `isCanonical` matrix, incl. `second-counter-in-layer-0`: valid, not canonical) | pass |
-| 10 binary fixtures 130..139 | verify, canonical, and re-signed byte for byte |
-| 7 regular + 3 custody signatures from the KAT keys | byte-identical to Rust |
-| Every recorded intermediate of the 10 honest traces (derived seeds, R counters, FORS leaves, J, FORS key, WOTS counters, 63 omitted siblings) | match |
-| Hash-call cost: 435 F, 212 H, 4 T, 3 G, 1 digest per valid verify; zero hashes for bad lengths; early stop on a bad digit check | match the Rust cost tests |
-| Differential: fresh random keys, JS signatures vs the Rust signer; verdicts on mutated inputs vs Rust `verify`, Rust `is_canonical` and the upstream Python `host/verify.py` | agree |
-| Every single-bit change to fixture 130 (slow) | rejected |
-| Node 26, Bun | pass |
-| Verifier-only bundle | ~6.5 KB gzip (with BLAKE2); no signer code |
+| Check                                                                                                                                                                        | Result                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 36 labelled KAT cases (`verify` and `isCanonical` matrix, incl. `second-counter-in-layer-0`: valid, not canonical)                                                           | pass                                           |
+| 10 binary fixtures 130..139                                                                                                                                                  | verify, canonical, and re-signed byte for byte |
+| 7 regular + 3 custody signatures from the KAT keys                                                                                                                           | byte-identical to Rust                         |
+| Every recorded intermediate of the 10 honest traces (derived seeds, R counters, FORS leaves, J, FORS key, WOTS counters, 63 omitted siblings)                                | match                                          |
+| Hash-call cost: 435 F, 212 H, 4 T, 3 G, 1 digest per valid verify; zero hashes for bad lengths; early stop on a bad digit check                                              | match the Rust cost tests                      |
+| Differential: fresh random keys, JS signatures vs the Rust signer; verdicts on mutated inputs vs Rust `verify`, Rust `is_canonical` and the upstream Python `host/verify.py` | agree                                          |
+| Every single-bit change to fixture 130 (slow)                                                                                                                                | rejected                                       |
+| Node 26, Bun                                                                                                                                                                 | pass                                           |
+| Verifier-only bundle                                                                                                                                                         | ~6.5 KB gzip (with BLAKE2); no signer code     |
 
 ## Development
 
@@ -86,12 +89,12 @@ npm run fuzz:rust -- --seed 12345
 npm run fuzz:rust -- --target custody
 ```
 
-| Target | Default cases | Checks |
-| --- | ---: | --- |
-| `digest` | 100 | Compare streaming message framing, 18 FORS leaves and the 32-bit index with one-shot BLAKE2b and a separate bit reader. Both use noble for hashing. |
-| `verify` | 100 | First check all 36 labelled cases and 10 binary fixtures. Then vary offsets, padding and Buffer or Uint8Array storage while preserving the vector bytes. Check both verdicts and input immutability. |
-| `sign` | 3 | Generate regular keys, messages up to 4,096 bytes and contexts up to 255 bytes. Check secret wiping, repeat signing, verification and canonicality. |
-| `custody` | 1, opt-in | Run the same signing checks with a full custody tree. Setup can take minutes. |
+| Target    | Default cases | Checks                                                                                                                                                                                               |
+| --------- | ------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `digest`  |           100 | Compare streaming message framing, 18 FORS leaves and the 32-bit index with one-shot BLAKE2b and a separate bit reader. Both use noble for hashing.                                                  |
+| `verify`  |           100 | First check all 36 labelled cases and 10 binary fixtures. Then vary offsets, padding and Buffer or Uint8Array storage while preserving the vector bytes. Check both verdicts and input immutability. |
+| `sign`    |             3 | Generate regular keys, messages up to 4,096 bytes and contexts up to 255 bytes. Check secret wiping, repeat signing, verification and canonicality.                                                  |
+| `custody` |     1, opt-in | Run the same signing checks with a full custody tree. Setup can take minutes.                                                                                                                        |
 
 Without `--target`, the runner runs the first three targets. `--runs` sets the count **per target**.
 Each run prints its seed. On a generated failure, copy the printed command to replay one case
@@ -152,6 +155,10 @@ The property runner prints its random seed for replay with `npm run fuzz -- --se
 
 ## License
 
-**Undecided.** noble libraries are MIT; the Bonsai reference crate is Apache-2.0 and this port
-follows its code closely. Decide before any upstream PR. `test/vectors/` is copied from
-valargroup/bonsai under its license, included as `test/vectors/UPSTREAM-LICENSE`.
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at
+your option.
+
+This port follows the Bonsai reference implementation,
+[valargroup/bonsai](https://github.com/valargroup/bonsai), which is licensed under Apache-2.0.
+`test/vectors/` is copied unmodified from valargroup/bonsai under that license, included as
+`test/vectors/UPSTREAM-LICENSE`.

@@ -4,6 +4,8 @@
   "private": true,
   "description": "Pure TypeScript implementation of the Bonsai ZPQ-B2SB-160 hash-based signature scheme. Unaudited.",
   "files": [
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
     "src",
     "*.js",
     "*.d.ts"
@@ -45,5 +47,5 @@
   "module": "index.js",
   "types": "index.d.ts",
   "sideEffects": false,
-  "license": "UNLICENSED"
+  "license": "(MIT OR Apache-2.0)"
 }
