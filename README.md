@@ -55,7 +55,7 @@ every copy and restore. The library cannot count them durably.
 | Hash-call cost: 435 F, 212 H, 4 T, 3 G, 1 digest per valid verify; zero hashes for bad lengths; early stop on a bad digit check                                              | match the Rust cost tests                      |
 | Differential: fresh random keys, JS signatures vs the Rust signer; verdicts on mutated inputs vs Rust `verify`, Rust `is_canonical` and the upstream Python `host/verify.py` | agree                                          |
 | Every single-bit change to fixture 130 (slow)                                                                                                                                | rejected                                       |
-| Node 26, Bun                                                                                                                                                                 | pass                                           |
+| Node 22, 24 and 26, Bun, Deno (CI)                                                                                                                                           | pass                                           |
 | Verifier-only bundle                                                                                                                                                         | ~6.5 KB gzip (with BLAKE2); no signer code     |
 
 ## Development
@@ -148,8 +148,8 @@ The property runner prints its random seed for replay with `npm run fuzz -- --se
 - Performance work. Custody setup is about 25 s single-threaded, and regular signing about 0.5 s
   with the double computation. Next: a direct BLAKE2s compression path and worker-based custody
   setup, each measured before and after.
-- Packaging: JSR manifest, `jsbt-check`, CI matrix (Node 20/22/24/26, Bun, Deno, browser),
-  `npm pack` consumer test, size budgets.
+- Packaging: JSR manifest, `jsbt-check`, CI on Node 20 and in browsers, `npm pack` consumer test,
+  size budgets.
 - Memory/wipe observation tests beyond caller-visible input checks.
 - Independent review. The open upstream issues on signer fault behaviour (#42, #47, #59) apply.
 
